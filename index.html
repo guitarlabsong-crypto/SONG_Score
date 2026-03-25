@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>나만의 악보 편집기</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #f0f0f0; }
+        #toolbar { background: #333; color: white; padding: 15px; border-radius: 8px; margin: 20px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #444; padding: 10px; border-radius: 5px; }
+        button { padding: 10px; cursor: pointer; border: none; border-radius: 4px; background: #eee; font-weight: bold; }
+        button.active { background: #ffcc00; color: black; }
+        canvas { background: white; border: 1px solid #ccc; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: crosshair; }
+        .settings { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <h2>Music Score Editor</h2>
+
+    <div id="toolbar">
+        <div class="settings">
+            조성: 
+            <select id="keySig">
+                <option value="C">C Major</option>
+                <option value="G">G Major (#)</option>
+                <option value="F">F Major (b)</option>
+            </select>
+            <button id="toggleMode">현재 모드: 음표 🎵</button>
+        </div>
+
+        <div class="keypad">
+            <button class="note-btn active" data-dur="1">Whole</button>
+            <button class="note-btn" data-dur="2">Half</button>
+            <button class="note-btn" data-dur="4">Quarter</button>
+            <button class="note-btn" data-dur="8">8th</button>
+            <button class="note-btn" data-dur="16">16th</button>
+        </div>
+    </div>
+
+    <canvas id="scoreCanvas" width="800" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('scoreCanvas');
+        const ctx = canvas.getContext('2d');
+        const toggleBtn = document.getElementById('toggleMode');
+        
+        let isNoteMode = true; // true: 음표, false: 쉼표
+        let selectedDuration = 1; // 1, 2, 4, 8, 16
+        const staffCount = 4;
+        const lineSpacing = 10;
+        const staffSpacing = 100;
+
+        // 초기 그리기
+        drawStaff();
+
+        // 모드 전환 (음표 <-> 쉼표)
+        toggleBtn.addEventListener('click', () => {
+            isNoteMode = !isNoteMode;
+            toggleBtn.innerText = isNoteMode ? "현재 모드: 음표 🎵" : "현재 모드: 쉼표 🤐";
+        });
+
+        // 키패드 선택
+        document.querySelectorAll('.note-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.note-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                selectedDuration = e.target.dataset.dur;
+            });
+        });
+
+        // 오선지 그리기 함수
+        function drawStaff() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = "#888";
+            
+            for (let i = 0; i < staffCount; i++) {
+                let startY = 50 + (i * staffSpacing);
+                for (let j = 0; j < 5; j++) {
+                    ctx.beginPath();
+                    ctx.moveTo(50, startY + (j * lineSpacing));
+                    ctx.lineTo(750, startY + (j * lineSpacing));
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // 터치/클릭 시 음표 그리기
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            drawNote(x, y);
+        });
+
+        function drawNote(x, y) {
+            ctx.fillStyle = "black";
+            if (isNoteMode) {
+                // 음표 머리 그리기
+                ctx.beginPath();
+                ctx.ellipse(x, y, 6, 4, Math.PI / -4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 4분음표 이하일 때 기둥 그리기
+                if (selectedDuration >= 2) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + 5, y);
+                    ctx.lineTo(x + 5, y - 30);
+                    ctx.stroke();
+                }
+            } else {
+                // 쉼표 표시 (간단한 사각형으로 대체)
+                ctx.fillRect(x - 5, y - 5, 10, 10);
+                ctx.fillText("Rest", x - 10, y - 10);
+            }
+        }
+    </script>
+</body>
+</html>
